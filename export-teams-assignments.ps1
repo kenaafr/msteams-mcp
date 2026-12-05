@@ -97,15 +97,27 @@ $OutputDir = (Resolve-Path -LiteralPath $OutputDir).Path
 function Invoke-AssignmentsPage {
     param([string]$NextLink)
 
-    if ($NextLink) {
-        $output = & $msteamsPath list_assignments --nextLink $NextLink --json
+    $tempError = [System.IO.Path]::GetTempFileName()
+    try {
+        if ($NextLink) {
+            $output = & $msteamsPath list_assignments --nextLink $NextLink --json 2>$tempError
+        }
+        else {
+            $output = & $msteamsPath list_assignments --statusFilter $StatusFilter --top $Top --json 2>$tempError
+        }
+        $exitCode = $LASTEXITCODE
+        $stderr = if (Test-Path -LiteralPath $tempError) { Get-Content -LiteralPath $tempError -Raw } else { '' }
     }
-    else {
-        $output = & $msteamsPath list_assignments --statusFilter $StatusFilter --top $Top --json
+    finally {
+        Remove-Item -LiteralPath $tempError -Force -ErrorAction SilentlyContinue
     }
 
-    if ($LASTEXITCODE -ne 0) {
-        throw "msteams list_assignments failed with exit code $LASTEXITCODE."
+    if ($exitCode -ne 0) {
+        $details = ([string]$stderr).Trim()
+        if ($details) {
+            throw "msteams list_assignments failed with exit code $exitCode.`n$details"
+        }
+        throw "msteams list_assignments failed with exit code $exitCode."
     }
 
     $text = ($output -join [Environment]::NewLine)
