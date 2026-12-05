@@ -99,11 +99,15 @@ if ($oauthSource) {
             $clientId = $config.installed.client_id
             $clientSecret = $config.installed.client_secret
         }
+        elseif ($config.client_id) {
+            $clientId = $config.client_id
+            $clientSecret = $config.client_secret
+        }
         if ([string]::IsNullOrWhiteSpace($clientId) -or [string]::IsNullOrWhiteSpace($clientSecret)) {
             throw 'clientId and clientSecret (or installed.client_id and installed.client_secret) are required.'
         }
         if ($clientId -match 'YOUR_|REPLACE_' -or $clientSecret -match 'YOUR_|REPLACE_') {
-            throw 'Replace the example values with your real Google OAuth Desktop app credentials.'
+            throw 'Replace the example values with your real Google OAuth TVs and Limited Input devices credentials.'
         }
     }
     catch {
@@ -115,7 +119,7 @@ else {
         Copy-Item -LiteralPath $exampleSource -Destination (Join-Path $installDir 'google-oauth.example.json') -Force
     }
     Write-Warning "Google OAuth is not configured yet. Scripts were installed to $installDir."
-    Write-Warning "Create a Google OAuth Desktop app, copy google-oauth.example.json to google-oauth.json, fill it in, then rerun this installer."
+    Write-Warning "Create a Google OAuth client of type TVs and Limited Input devices, copy google-oauth.example.json to google-oauth.json, fill it in, then rerun this installer."
     return
 }
 

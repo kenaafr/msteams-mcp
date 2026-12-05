@@ -58,17 +58,21 @@ function Get-ErrorMessage {
 
 function Get-GoogleOAuthConfig {
     if (-not (Test-Path -LiteralPath $ConfigPath)) {
-        throw "Google OAuth config not found at $ConfigPath. Copy google-oauth.example.json to google-oauth.json and fill in your Desktop app client ID and secret."
+        throw "Google OAuth config not found at $ConfigPath. Copy google-oauth.example.json to google-oauth.json and fill in your TVs and Limited Input devices client ID and secret."
     }
 
     $config = Get-Content -LiteralPath $ConfigPath -Raw | ConvertFrom-Json
     $clientId = $config.clientId
     $clientSecret = $config.clientSecret
 
-    # Accept Google's native Desktop app JSON format directly.
+    # Accept Google's native OAuth client JSON formats directly.
     if ($config.installed) {
         $clientId = $config.installed.client_id
         $clientSecret = $config.installed.client_secret
+    }
+    elseif ($config.client_id) {
+        $clientId = $config.client_id
+        $clientSecret = $config.client_secret
     }
 
     if ([string]::IsNullOrWhiteSpace($clientId)) {
@@ -138,10 +142,15 @@ function Invoke-GoogleTokenRequest {
 }
 
 function Start-GoogleDeviceLogin {
-    $device = Invoke-RestMethod -Method Post -Uri 'https://oauth2.googleapis.com/device/code' -Body @{
-        client_id = $googleConfig.clientId
-        scope = $CalendarScope
-    } -ContentType 'application/x-www-form-urlencoded'
+    try {
+        $device = Invoke-RestMethod -Method Post -Uri 'https://oauth2.googleapis.com/device/code' -Body @{
+            client_id = $googleConfig.clientId
+            scope = $CalendarScope
+        } -ContentType 'application/x-www-form-urlencoded'
+    }
+    catch {
+        throw "Google device authorization failed: $(Get-ErrorMessage $_). If this is 401 invalid_client, create an OAuth client of type 'TVs and Limited Input devices'."
+    }
 
     Write-Log "Google sign-in required. Open $($device.verification_url) and enter code $($device.user_code)."
     if (-not $NoBrowser) {
