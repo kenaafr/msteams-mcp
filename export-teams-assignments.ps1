@@ -51,6 +51,7 @@ $nodeDirectory = Resolve-NodeDirectory
 if (-not $nodeDirectory) {
     throw 'Node.js was not found. Install Node.js 20+ from https://nodejs.org/ or add node.exe to PATH.'
 }
+$nodePath = Join-Path $nodeDirectory 'node.exe'
 $env:Path = "$nodeDirectory;$env:Path"
 
 $msteamsPath = $null
@@ -91,6 +92,15 @@ if (-not $msteamsPath) {
     throw 'The msteams CLI was not found. Install it first with: npm install -g msteams-mcp'
 }
 
+# Bypass msteams.cmd so pagination URLs containing & are not parsed by cmd.exe.
+$msteamsCliPath = $null
+if ($msteamsPath -match '\.cmd$') {
+    $candidate = Join-Path (Split-Path -Parent $msteamsPath) 'node_modules\msteams-mcp\dist\cli.js'
+    if (Test-Path -LiteralPath $candidate) {
+        $msteamsCliPath = $candidate
+    }
+}
+
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 $OutputDir = (Resolve-Path -LiteralPath $OutputDir).Path
 
@@ -99,11 +109,24 @@ function Invoke-AssignmentsPage {
 
     $tempError = [System.IO.Path]::GetTempFileName()
     try {
-        if ($NextLink) {
-            $output = & $msteamsPath list_assignments --nextLink $NextLink --json 2>$tempError
+        if ($msteamsCliPath) {
+            $command = $nodePath
+            $baseArgs = @($msteamsCliPath)
         }
         else {
-            $output = & $msteamsPath list_assignments --statusFilter $StatusFilter --top $Top --json 2>$tempError
+            $command = $msteamsPath
+            $baseArgs = @()
+        }
+
+        if ($NextLink) {
+            $linkArg = $NextLink
+            if (-not $msteamsCliPath) {
+                $linkArg = '"' + $NextLink + '"'
+            }
+            $output = & $command @baseArgs list_assignments --nextLink $linkArg --json 2>$tempError
+        }
+        else {
+            $output = & $command @baseArgs list_assignments --statusFilter $StatusFilter --top $Top --json 2>$tempError
         }
         $exitCode = $LASTEXITCODE
         $stderr = if (Test-Path -LiteralPath $tempError) { Get-Content -LiteralPath $tempError -Raw } else { '' }
