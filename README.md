@@ -420,6 +420,51 @@ npm run cli -- status
 npm run cli -- send "Hi" --to "conversation-id"
 ```
 
+### Weekly assignment export (Windows PowerShell)
+
+`export-teams-assignments.ps1` follows every page of the Teams Assignments API and writes a timestamped Markdown summary plus a JSON file. It uses the same per-user `msteams` login as the CLI.
+
+```powershell
+.\export-teams-assignments.ps1
+.\export-teams-assignments.ps1 -StatusFilter all -OutputDir "C:\TeamsExports"
+```
+
+The default output folder is `%USERPROFILE%\TeamsAssignmentExports`. Upload the generated `.md` file to an assistant to turn the due dates into calendar events, or use the `.json` file for custom integrations.
+
+To run it weekly, create a Task Scheduler action that executes:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\path\to\export-teams-assignments.ps1" -OutputDir "C:\TeamsExports"
+```
+
+Run the task as the same Windows user who authenticated `msteams`, with **Run only when user is logged on** enabled.
+
+### Fully automated Google Calendar sync (Windows)
+
+`install-teams-assignment-automation.ps1` installs the exporter and sync scripts into `%LOCALAPPDATA%\TeamsAssignmentAutomation`, creates a weekly scheduled task, and runs an initial sync. The sync script uses the Google Calendar API directly, stores its refresh token encrypted with Windows DPAPI, and creates or updates deadline events using the Teams assignment ID to avoid duplicates.
+
+One-time Google setup:
+
+1. Create a project in Google Cloud Console and enable the **Google Calendar API**.
+2. Configure the OAuth consent screen and add your own Google account as a test user.
+3. Create an **OAuth client ID** with application type **Desktop app**.
+4. Copy `google-oauth.example.json` to `google-oauth.json` and fill in the client ID and client secret.
+5. Keep `google-oauth.json` beside the scripts, or pass its path to the installer with `-GoogleOAuthJsonPath`.
+
+Run the installer:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-teams-assignment-automation.ps1
+```
+
+The default schedule is every Monday at 08:00. Customize it with:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-teams-assignment-automation.ps1 -DayOfWeek Sunday -At 19:00 -StatusFilter active -TimeZone Europe/London
+```
+
+The first sync opens a browser for Google sign-in. Later runs refresh the saved token automatically. Assignment notes are still written to `%USERPROFILE%\TeamsAssignmentExports`, and the automation log is `%LOCALAPPDATA%\TeamsAssignmentAutomation\sync.log`.
+
 ## Limitations
 
 - **Login required** - Run `teams_login` to authenticate (opens browser)
