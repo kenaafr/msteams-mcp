@@ -20,6 +20,40 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+function Resolve-MsteamsPath {
+    $command = Get-Command msteams -ErrorAction SilentlyContinue
+    if ($command) {
+        return $command.Source
+    }
+
+    $candidates = @()
+    if ($env:APPDATA) {
+        $candidates += Join-Path $env:APPDATA 'npm\msteams.cmd'
+    }
+
+    $npmCommand = Get-Command npm -ErrorAction SilentlyContinue
+    if ($npmCommand) {
+        try {
+            $npmPrefix = (& $npmCommand.Source prefix -g 2>$null | Select-Object -First 1)
+            if ($npmPrefix) {
+                $candidates += Join-Path $npmPrefix 'msteams.cmd'
+                $candidates += Join-Path $npmPrefix 'msteams'
+            }
+        }
+        catch {
+            # Fall through to the direct APPDATA candidate above.
+        }
+    }
+
+    foreach ($candidate in $candidates) {
+        if (Test-Path -LiteralPath $candidate) {
+            return $candidate
+        }
+    }
+
+    return $null
+}
+
 $installDir = Join-Path $env:LOCALAPPDATA 'TeamsAssignmentAutomation'
 $exportSource = Join-Path $PSScriptRoot 'export-teams-assignments.ps1'
 $syncSource = Join-Path $PSScriptRoot 'sync-teams-assignments-to-google-calendar.ps1'
@@ -31,9 +65,11 @@ if (-not (Test-Path -LiteralPath $exportSource)) {
 if (-not (Test-Path -LiteralPath $syncSource)) {
     throw "Missing $syncSource. Keep all automation scripts in the same folder."
 }
-if (-not (Get-Command msteams -ErrorAction SilentlyContinue)) {
+$msteamsPath = Resolve-MsteamsPath
+if (-not $msteamsPath) {
     throw 'The msteams CLI was not found. Run: npm install -g msteams-mcp'
 }
+$env:Path = "$(Split-Path -Parent $msteamsPath);$env:Path"
 
 New-Item -ItemType Directory -Path $installDir -Force | Out-Null
 $exportDestination = Join-Path $installDir 'export-teams-assignments.ps1'

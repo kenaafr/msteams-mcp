@@ -13,8 +13,41 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$msteams = Get-Command msteams -ErrorAction SilentlyContinue
-if (-not $msteams) {
+$msteamsPath = $null
+$msteamsCommand = Get-Command msteams -ErrorAction SilentlyContinue
+if ($msteamsCommand) {
+    $msteamsPath = $msteamsCommand.Source
+}
+
+if (-not $msteamsPath) {
+    $candidates = @()
+    if ($env:APPDATA) {
+        $candidates += Join-Path $env:APPDATA 'npm\msteams.cmd'
+    }
+
+    $npmCommand = Get-Command npm -ErrorAction SilentlyContinue
+    if ($npmCommand) {
+        try {
+            $npmPrefix = (& $npmCommand.Source prefix -g 2>$null | Select-Object -First 1)
+            if ($npmPrefix) {
+                $candidates += Join-Path $npmPrefix 'msteams.cmd'
+                $candidates += Join-Path $npmPrefix 'msteams'
+            }
+        }
+        catch {
+            # Fall through to the direct APPDATA candidate above.
+        }
+    }
+
+    foreach ($candidate in $candidates) {
+        if (Test-Path -LiteralPath $candidate) {
+            $msteamsPath = $candidate
+            break
+        }
+    }
+}
+
+if (-not $msteamsPath) {
     throw 'The msteams CLI was not found. Install it first with: npm install -g msteams-mcp'
 }
 
@@ -25,10 +58,10 @@ function Invoke-AssignmentsPage {
     param([string]$NextLink)
 
     if ($NextLink) {
-        $output = & $msteams.Source list_assignments --nextLink $NextLink --json
+        $output = & $msteamsPath list_assignments --nextLink $NextLink --json
     }
     else {
-        $output = & $msteams.Source list_assignments --statusFilter $StatusFilter --top $Top --json
+        $output = & $msteamsPath list_assignments --statusFilter $StatusFilter --top $Top --json
     }
 
     if ($LASTEXITCODE -ne 0) {
