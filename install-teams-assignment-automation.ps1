@@ -57,10 +57,16 @@ if ($oauthSource) {
     Copy-Item -LiteralPath $oauthSource -Destination $configDestination -Force
     try {
         $config = Get-Content -LiteralPath $configDestination -Raw | ConvertFrom-Json
-        if ([string]::IsNullOrWhiteSpace($config.clientId) -or [string]::IsNullOrWhiteSpace($config.clientSecret)) {
-            throw 'clientId and clientSecret are required.'
+        $clientId = $config.clientId
+        $clientSecret = $config.clientSecret
+        if ($config.installed) {
+            $clientId = $config.installed.client_id
+            $clientSecret = $config.installed.client_secret
         }
-        if ($config.clientId -match 'YOUR_|REPLACE_' -or $config.clientSecret -match 'YOUR_|REPLACE_') {
+        if ([string]::IsNullOrWhiteSpace($clientId) -or [string]::IsNullOrWhiteSpace($clientSecret)) {
+            throw 'clientId and clientSecret (or installed.client_id and installed.client_secret) are required.'
+        }
+        if ($clientId -match 'YOUR_|REPLACE_' -or $clientSecret -match 'YOUR_|REPLACE_') {
             throw 'Replace the example values with your real Google OAuth Desktop app credentials.'
         }
     }

@@ -448,7 +448,7 @@ One-time Google setup:
 1. Create a project in Google Cloud Console and enable the **Google Calendar API**.
 2. Configure the OAuth consent screen and add your own Google account as a test user.
 3. Create an **OAuth client ID** with application type **Desktop app**.
-4. Copy `google-oauth.example.json` to `google-oauth.json` and fill in the client ID and client secret.
+4. Copy `google-oauth.example.json` to `google-oauth.json` and fill in the client ID and client secret, or use Google's downloaded Desktop app JSON directly as `google-oauth.json`.
 5. Keep `google-oauth.json` beside the scripts, or pass its path to the installer with `-GoogleOAuthJsonPath`.
 
 Run the installer:

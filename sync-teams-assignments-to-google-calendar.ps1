@@ -54,13 +54,26 @@ function Get-GoogleOAuthConfig {
     }
 
     $config = Get-Content -LiteralPath $ConfigPath -Raw | ConvertFrom-Json
-    if ([string]::IsNullOrWhiteSpace($config.clientId)) {
-        throw "google-oauth.json is missing clientId."
+    $clientId = $config.clientId
+    $clientSecret = $config.clientSecret
+
+    # Accept Google's native Desktop app JSON format directly.
+    if ($config.installed) {
+        $clientId = $config.installed.client_id
+        $clientSecret = $config.installed.client_secret
     }
-    if ([string]::IsNullOrWhiteSpace($config.clientSecret)) {
-        throw "google-oauth.json is missing clientSecret."
+
+    if ([string]::IsNullOrWhiteSpace($clientId)) {
+        throw "google-oauth.json is missing clientId (or installed.client_id)."
     }
-    return $config
+    if ([string]::IsNullOrWhiteSpace($clientSecret)) {
+        throw "google-oauth.json is missing clientSecret (or installed.client_secret)."
+    }
+
+    return [pscustomobject]@{
+        clientId = $clientId
+        clientSecret = $clientSecret
+    }
 }
 
 function ConvertTo-ProtectedBytes {
