@@ -58,7 +58,7 @@ function Get-ErrorMessage {
 
 function Get-GoogleOAuthConfig {
     if (-not (Test-Path -LiteralPath $ConfigPath)) {
-        throw "Google OAuth config not found at $ConfigPath. Copy google-oauth.example.json to google-oauth.json and fill in your TVs and Limited Input devices client ID and secret."
+        throw "Google OAuth config not found at $ConfigPath. Copy google-oauth.example.json to google-oauth.json and fill in your Desktop app client ID and secret."
     }
 
     $config = Get-Content -LiteralPath $ConfigPath -Raw | ConvertFrom-Json
@@ -141,57 +141,103 @@ function Invoke-GoogleTokenRequest {
     }
 }
 
-function Start-GoogleDeviceLogin {
-    try {
-        $device = Invoke-RestMethod -Method Post -Uri 'https://oauth2.googleapis.com/device/code' -Body @{
-            client_id = $googleConfig.clientId
-            scope = $CalendarScope
-        } -ContentType 'application/x-www-form-urlencoded'
-    }
-    catch {
-        throw "Google device authorization failed: $(Get-ErrorMessage $_). If this is 401 invalid_client, create an OAuth client of type 'TVs and Limited Input devices'."
-    }
+function Start-GoogleLoopbackLogin {
+    $portFinder = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
+    $portFinder.Start()
+    $port = ([System.Net.IPEndPoint]$portFinder.LocalEndpoint).Port
+    $portFinder.Stop()
 
-    Write-Log "Google sign-in required. Open $($device.verification_url) and enter code $($device.user_code)."
+    $redirectUri = "http://127.0.0.1:$port/callback"
+    $authorizeParams = [ordered]@{
+        client_id = $googleConfig.clientId
+        redirect_uri = $redirectUri
+        response_type = 'code'
+        scope = $CalendarScope
+        access_type = 'offline'
+        prompt = 'consent'
+    }
+    $pairs = foreach ($entry in $authorizeParams.GetEnumerator()) {
+        '{0}={1}' -f $entry.Key, [uri]::EscapeDataString([string]$entry.Value)
+    }
+    $authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' + ($pairs -join '&')
+
+    Write-Log "Google sign-in required. If a browser does not open, visit: $authUrl"
     if (-not $NoBrowser) {
         try {
-            Start-Process $device.verification_url | Out-Null
+            Start-Process $authUrl | Out-Null
         }
         catch {
-            Write-Log "Could not open the browser automatically; use the URL and code above."
+            Write-Log "Could not open the browser automatically; use the URL above."
         }
     }
 
-    $deadline = (Get-Date).AddSeconds([int]$device.expires_in)
-    $interval = [int]$device.interval
-    if ($interval -lt 1) { $interval = 5 }
+    $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $port)
+    $callback = @{}
+    $listener.Start()
+    try {
+        $acceptTask = $listener.AcceptTcpClientAsync()
+        if (-not $acceptTask.Wait([TimeSpan]::FromMinutes(5))) {
+            throw 'Google sign-in timed out waiting for the browser callback.'
+        }
 
-    while ((Get-Date) -lt $deadline) {
-        Start-Sleep -Seconds $interval
+        $client = $acceptTask.Result
         try {
-            $token = Invoke-GoogleTokenRequest @{
-                client_id = $googleConfig.clientId
-                client_secret = $googleConfig.clientSecret
-                device_code = $device.device_code
-                grant_type = 'urn:ietf:params:oauth:grant-type:device_code'
+            $stream = $client.GetStream()
+            $reader = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::ASCII, $false, 1024, $true)
+            $requestLine = $reader.ReadLine()
+            $requestParts = $requestLine -split ' '
+            if ($requestParts.Count -lt 2) {
+                throw 'Invalid OAuth callback request.'
             }
-            $token | Add-Member -NotePropertyName expiry -NotePropertyValue ([DateTimeOffset]::UtcNow.AddSeconds([int]$token.expires_in).ToString('o')) -Force
-            return $token
+
+            $requestUri = [uri]("http://127.0.0.1:$port" + $requestParts[1])
+            foreach ($pair in ($requestUri.Query.TrimStart('?') -split '&')) {
+                if (-not $pair) { continue }
+                $keyValue = $pair -split '=', 2
+                $key = [uri]::UnescapeDataString($keyValue[0])
+                $value = ''
+                if ($keyValue.Count -gt 1) {
+                    $value = [uri]::UnescapeDataString($keyValue[1])
+                }
+                $callback[$key] = $value
+            }
+
+            if ($callback['error']) {
+                $html = '<html><body><h2>Authorization failed</h2><p>You can close this window and return to PowerShell.</p></body></html>'
+            }
+            else {
+                $html = '<html><body><h2>Authorization successful</h2><p>You can close this window and return to PowerShell.</p></body></html>'
+            }
+
+            $response = "HTTP/1.1 200 OK`r`nContent-Type: text/html; charset=utf-8`r`nConnection: close`r`nContent-Length: $([System.Text.Encoding]::UTF8.GetByteCount($html))`r`n`r`n$html"
+            $bytes = [System.Text.Encoding]::UTF8.GetBytes($response)
+            $stream.Write($bytes, 0, $bytes.Length)
+            $stream.Flush()
         }
-        catch {
-            $message = Get-ErrorMessage $_
-            if ($message -match 'authorization_pending') {
-                continue
-            }
-            if ($message -match 'slow_down') {
-                $interval += 5
-                continue
-            }
-            throw "Google sign-in failed: $message"
+        finally {
+            $client.Close()
         }
     }
+    finally {
+        $listener.Stop()
+    }
 
-    throw 'Google sign-in timed out before authorization completed.'
+    if ($callback['error']) {
+        throw "Google authorization failed: $($callback['error'])"
+    }
+    if (-not $callback['code']) {
+        throw 'Google authorization did not return a code.'
+    }
+
+    $token = Invoke-GoogleTokenRequest @{
+        client_id = $googleConfig.clientId
+        client_secret = $googleConfig.clientSecret
+        code = $callback['code']
+        grant_type = 'authorization_code'
+        redirect_uri = $redirectUri
+    }
+    $token | Add-Member -NotePropertyName expiry -NotePropertyValue ([DateTimeOffset]::UtcNow.AddSeconds([int]$token.expires_in).ToString('o')) -Force
+    return $token
 }
 
 function Get-GoogleAccessToken {
@@ -218,7 +264,7 @@ function Get-GoogleAccessToken {
         return $refreshed.access_token
     }
 
-    $token = Start-GoogleDeviceLogin
+    $token = Start-GoogleLoopbackLogin
     Save-GoogleToken $token
     return $token.access_token
 }
