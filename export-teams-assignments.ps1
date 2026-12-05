@@ -13,6 +13,46 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+function Resolve-NodeDirectory {
+    $nodeCommand = Get-Command node.exe -ErrorAction SilentlyContinue
+    if ($nodeCommand) {
+        return Split-Path -Parent $nodeCommand.Source
+    }
+
+    $candidates = @(
+        (Join-Path $env:ProgramFiles 'nodejs'),
+        (Join-Path ${env:ProgramFiles(x86)} 'nodejs'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\nodejs'),
+        (Join-Path $env:APPDATA 'nvm\current'),
+        (Join-Path $env:USERPROFILE 'scoop\apps\nodejs\current')
+    )
+
+    if ($env:NVM_HOME) { $candidates += $env:NVM_HOME }
+    if ($env:NVM_SYMLINK) { $candidates += $env:NVM_SYMLINK }
+
+    if (Test-Path -LiteralPath (Join-Path $env:APPDATA 'nvm')) {
+        $versions = Get-ChildItem -LiteralPath (Join-Path $env:APPDATA 'nvm') -Directory -ErrorAction SilentlyContinue |
+            Sort-Object Name -Descending
+        foreach ($version in $versions) {
+            $candidates += $version.FullName
+        }
+    }
+
+    foreach ($candidate in $candidates) {
+        if ($candidate -and (Test-Path -LiteralPath (Join-Path $candidate 'node.exe'))) {
+            return $candidate
+        }
+    }
+
+    return $null
+}
+
+$nodeDirectory = Resolve-NodeDirectory
+if (-not $nodeDirectory) {
+    throw 'Node.js was not found. Install Node.js 20+ from https://nodejs.org/ or add node.exe to PATH.'
+}
+$env:Path = "$nodeDirectory;$env:Path"
+
 $msteamsPath = $null
 $msteamsCommand = Get-Command msteams -ErrorAction SilentlyContinue
 if ($msteamsCommand) {
