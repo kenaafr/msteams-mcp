@@ -8,7 +8,7 @@ param(
 
     [string]$OutputDir = (Join-Path $env:USERPROFILE 'TeamsAssignmentExports'),
 
-    [string]$ConfigPath = (Join-Path $PSScriptRoot 'google-oauth.json'),
+    [string]$ConfigPath,
 
     [string]$TokenPath = (Join-Path $env:LOCALAPPDATA 'TeamsAssignmentAutomation\google-token.bin'),
 
@@ -20,6 +20,14 @@ param(
 
     [switch]$DryRun
 )
+
+$scriptRoot = $PSScriptRoot
+if (-not $scriptRoot) {
+    $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+}
+if (-not $ConfigPath) {
+    $ConfigPath = Join-Path $scriptRoot 'google-oauth.json'
+}
 
 $ErrorActionPreference = 'Stop'
 $CalendarScope = 'https://www.googleapis.com/auth/calendar.events'
@@ -296,7 +304,7 @@ New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 try {
     Write-Log "Starting Teams assignment sync (status=$StatusFilter, dryRun=$DryRun)."
 
-    $exportScript = Join-Path $PSScriptRoot 'export-teams-assignments.ps1'
+    $exportScript = Join-Path $scriptRoot 'export-teams-assignments.ps1'
     if (-not (Test-Path -LiteralPath $exportScript)) {
         throw "Exporter script not found at $exportScript."
     }

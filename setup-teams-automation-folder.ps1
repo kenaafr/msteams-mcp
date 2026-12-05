@@ -1,11 +1,18 @@
 [CmdletBinding()]
 param(
-    [string]$SourceDir = $PSScriptRoot,
+    [string]$SourceDir,
 
     [string]$TargetDir = 'C:\TeamsAutomation'
 )
 
 $ErrorActionPreference = 'Stop'
+
+if (-not $SourceDir) {
+    $SourceDir = $PSScriptRoot
+    if (-not $SourceDir) {
+        $SourceDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+    }
+}
 
 $files = @(
     'install-teams-assignment-automation.ps1',
