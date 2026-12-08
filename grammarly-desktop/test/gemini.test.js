@@ -4,12 +4,31 @@ import {
   DEFAULT_MODEL,
   buildGeminiRequest,
   formatGeminiError,
+  getModelCandidates,
+  isTransientStatus,
   normalizeSuggestions,
   parseGeminiResponse
 } from '../desktop/gemini.js';
 
 test('uses a current Free Tier model by default', () => {
   assert.equal(DEFAULT_MODEL, 'gemini-4-hydrogen');
+});
+
+test('builds a unique model list with a free fallback', () => {
+  assert.deepEqual(getModelCandidates('gemini-4-hydrogen'), [
+    'gemini-4-hydrogen',
+    'gemini-3.5-flash-lite'
+  ]);
+  assert.deepEqual(getModelCandidates('gemini-3.5-flash-lite'), ['gemini-3.5-flash-lite']);
+});
+
+test('retries only transient HTTP statuses', () => {
+  for (const status of [408, 429, 500, 502, 503, 504]) {
+    assert.equal(isTransientStatus(status), true);
+  }
+  for (const status of [400, 401, 403, 404]) {
+    assert.equal(isTransientStatus(status), false);
+  }
 });
 
 test('builds a Gemini request with structured JSON output', () => {
@@ -131,4 +150,5 @@ test('formats rate-limit and invalid-key errors', () => {
     /rejected the API key/i
   );
   assert.match(formatGeminiError(404, { error: { status: 'NOT_FOUND' } }), /model not found/i);
+  assert.match(formatGeminiError(503, {}), /temporarily overloaded/i);
 });

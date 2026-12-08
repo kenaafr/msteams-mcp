@@ -15,6 +15,7 @@ This is an original MVP, not a clone of Grammarly's branding or interface.
 - Review shortcut inside the editor: `Ctrl + Enter`
 - Gemini API key encrypted at rest with Windows DPAPI through Electron `safeStorage`
 - Structured JSON responses with validated character offsets
+- Automatic retries for temporary Gemini errors, with a free backup model
 
 ## Requirements
 
@@ -68,6 +69,10 @@ npm run dev
 ```
 
 Do not run `npm audit fix --force` just to resolve the audit summary; it can introduce breaking dependency upgrades.
+
+### Troubleshooting: Gemini 503 / high demand
+
+A `503` means Google's model is temporarily overloaded. The app automatically retries transient errors with exponential backoff, then tries `gemini-3.5-flash-lite` as a free backup model. If all attempts fail, wait a minute and click **Review writing** again.
 
 ## Build a Windows installer
 

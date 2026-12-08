@@ -247,5 +247,9 @@ settingsForm.addEventListener('submit', async (event) => {
   }
 });
 
+window.writingAssistant.onReviewStatus?.((message) => {
+  setStatus(message);
+});
+
 updateWordCount();
 renderSuggestions();

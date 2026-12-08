@@ -1,6 +1,15 @@
 export const DEFAULT_MODEL = 'gemini-4-hydrogen';
+export const FALLBACK_MODELS = ['gemini-3.5-flash-lite'];
 export const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 export const GEMINI_API_KEY_URL = 'https://aistudio.google.com/apikey';
+
+export function getModelCandidates(primaryModel) {
+  return [...new Set([primaryModel, ...FALLBACK_MODELS])];
+}
+
+export function isTransientStatus(status) {
+  return [408, 429, 500, 502, 503, 504].includes(status);
+}
 
 const SUGGESTION_CATEGORIES = ['grammar', 'spelling', 'clarity', 'concision', 'tone'];
 
@@ -178,6 +187,10 @@ export function formatGeminiError(status, data) {
 
   if (status === 429 || errorStatus === 'RESOURCE_EXHAUSTED') {
     return 'Gemini rate limit reached. Wait a minute, or check your current limits in Google AI Studio.';
+  }
+
+  if (status === 503 || errorStatus === 'UNAVAILABLE' || errorStatus === 'SERVICE_UNAVAILABLE') {
+    return 'Gemini is temporarily overloaded. The app retried automatically; please try again in a minute.';
   }
 
   if (

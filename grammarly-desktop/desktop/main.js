@@ -9,6 +9,8 @@ import {
   GEMINI_API_URL,
   buildGeminiRequest,
   formatGeminiError,
+  getModelCandidates,
+  isTransientStatus,
   normalizeSuggestions,
   parseGeminiResponse
 } from './gemini.js';
@@ -84,7 +86,15 @@ function saveSettings(settings) {
   return publicSettings();
 }
 
-async function reviewText(text, tone) {
+function sleep(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+function reportProgress(onProgress, message) {
+  if (typeof onProgress === 'function') onProgress(message);
+}
+
+async function reviewText(text, tone, onProgress) {
   if (typeof text !== 'string' || !text.trim()) {
     throw new Error('Add some text before running a review.');
   }
@@ -97,41 +107,77 @@ async function reviewText(text, tone) {
     throw new Error('Add your free Gemini API key in Settings first.');
   }
 
-  let response;
-  try {
-    response = await fetch(`${GEMINI_API_URL}/${encodeURIComponent(settings.model)}:generateContent`, {
-      method: 'POST',
-      headers: {
-        'x-goog-api-key': settings.apiKey,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(buildGeminiRequest({ text, tone })),
-      signal: AbortSignal.timeout(60000)
-    });
-  } catch (error) {
-    if (error?.name === 'TimeoutError') {
-      throw new Error('Gemini took too long to respond. Try again.');
+  const requestBody = JSON.stringify(buildGeminiRequest({ text, tone }));
+  const models = getModelCandidates(settings.model);
+  const maxAttempts = 3;
+  let lastError;
+
+  for (let modelIndex = 0; modelIndex < models.length; modelIndex += 1) {
+    const model = models[modelIndex];
+
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      let response;
+      try {
+        response = await fetch(`${GEMINI_API_URL}/${encodeURIComponent(model)}:generateContent`, {
+          method: 'POST',
+          headers: {
+            'x-goog-api-key': settings.apiKey,
+            'Content-Type': 'application/json'
+          },
+          body: requestBody,
+          signal: AbortSignal.timeout(60000)
+        });
+      } catch (error) {
+        lastError = new Error(
+          error?.name === 'TimeoutError'
+            ? 'Gemini took too long to respond. Try again.'
+            : 'Could not reach Gemini. Check your internet connection and try again.'
+        );
+
+        if (attempt < maxAttempts - 1) {
+          const delay = Math.round(1500 * 2 ** attempt + Math.random() * 500);
+          reportProgress(onProgress, `Connection issue. Retrying in ${Math.ceil(delay / 1000)}s...`);
+          await sleep(delay);
+          continue;
+        }
+        break;
+      }
+
+      if (response.ok) {
+        const data = await response.json();
+        const parsed = parseGeminiResponse(data);
+        return {
+          summary: parsed.summary,
+          suggestions: normalizeSuggestions(parsed.suggestions, text)
+        };
+      }
+
+      let errorBody;
+      try {
+        errorBody = await response.json();
+      } catch {
+        // Ignore non-JSON error bodies.
+      }
+
+      lastError = new Error(formatGeminiError(response.status, errorBody));
+
+      if (!isTransientStatus(response.status)) {
+        throw lastError;
+      }
+
+      if (attempt < maxAttempts - 1) {
+        const delay = Math.round(1500 * 2 ** attempt + Math.random() * 500);
+        reportProgress(onProgress, `Gemini is busy (${response.status}). Retrying in ${Math.ceil(delay / 1000)}s...`);
+        await sleep(delay);
+      }
     }
-    throw new Error('Could not reach Gemini. Check your internet connection and try again.');
+
+    if (modelIndex < models.length - 1) {
+      reportProgress(onProgress, 'Still busy. Trying a backup Gemini model...');
+    }
   }
 
-  if (!response.ok) {
-    let errorBody;
-    try {
-      errorBody = await response.json();
-    } catch {
-      // Ignore non-JSON error bodies.
-    }
-    throw new Error(formatGeminiError(response.status, errorBody));
-  }
-
-  const data = await response.json();
-  const parsed = parseGeminiResponse(data);
-
-  return {
-    summary: parsed.summary,
-    suggestions: normalizeSuggestions(parsed.suggestions, text)
-  };
+  throw lastError || new Error('Gemini is busy right now. Please try again in a minute.');
 }
 
 function createWindow() {
@@ -173,7 +219,9 @@ app.setAppUserModelId('com.example.writingassistant');
 app.whenReady().then(() => {
   ipcMain.handle('get-settings', () => publicSettings());
   ipcMain.handle('save-settings', (_event, settings) => saveSettings(settings || {}));
-  ipcMain.handle('review-text', (_event, { text, tone }) => reviewText(text, tone));
+  ipcMain.handle('review-text', (event, { text, tone }) =>
+    reviewText(text, tone, (message) => event.sender.send('review-status', message))
+  );
   ipcMain.handle('open-api-key-page', () => shell.openExternal(GEMINI_API_KEY_URL));
 
   createWindow();
