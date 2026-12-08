@@ -107,6 +107,21 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .editor-actions, .dialog-actions { display: flex; gap: 8px; margin-top: 12px; }
 .dialog-actions { justify-content: flex-end; }
+.capture-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 9px 12px;
+  border: 1px solid #c7d2fe;
+  border-radius: 10px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 12px;
+}
+.capture-banner[hidden] { display: none; }
+.capture-banner button { padding: 6px 10px; font-size: 11px; }
 
 .suggestions { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
 .empty-state { padding: 34px 12px; text-align: center; color: #8b93a1; font-size: 13px; }

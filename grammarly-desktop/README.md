@@ -12,6 +12,9 @@ This is an original MVP, not a clone of Grammarly's branding or interface.
 - Clipboard paste and copy
 - Word count
 - Global show/hide shortcut: `Ctrl + Shift + G`
+- Global selected-text capture shortcut: `Ctrl + Alt + G`
+- Windows system tray with quick actions
+- Close-to-tray behaviour on Windows
 - Review shortcut inside the editor: `Ctrl + Enter`
 - Gemini API key encrypted at rest with Windows DPAPI through Electron `safeStorage`
 - Structured JSON responses with validated character offsets
@@ -46,7 +49,26 @@ Then start the app:
 npm run dev
 ```
 
-You can also skip `.env` and enter the API key in the app's **Settings** window. Settings includes a button that opens Google AI Studio's API key page.
+You can also skip `.env` and enter the API key in the app's **Settings** window. Settings includes buttons to open Google AI Studio's API key page and create a Windows desktop shortcut.
+
+## Quick Windows access
+
+- `Ctrl + Shift + G` — show or hide Writing Assistant
+- `Ctrl + Alt + G` — capture selected text from another app
+- `Ctrl + Enter` — review text inside the editor
+- Click the system tray icon to open the app
+- Closing the window keeps Writing Assistant running in the tray; use **Quit** from the tray menu to exit completely
+- The Windows installer creates Start Menu and desktop shortcuts automatically
+
+## Selected-text mode
+
+1. Select text in another Windows app.
+2. Press `Ctrl + Alt + G`.
+3. Review the captured text in Writing Assistant.
+4. Apply any suggestions.
+5. Click **Paste back** to return the corrected text to the original app.
+
+This uses the Windows clipboard and restores the previous clipboard contents afterwards. It pastes plain text, so rich formatting may not be preserved in apps such as Word. Some protected or custom apps may block synthetic copy/paste shortcuts.
 
 ### Troubleshooting: Electron failed to install correctly
 

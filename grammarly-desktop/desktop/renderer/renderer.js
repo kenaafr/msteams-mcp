@@ -12,12 +12,28 @@ const apiKeyInput = document.getElementById('apiKey');
 const modelInput = document.getElementById('model');
 const cancelSettings = document.getElementById('cancelSettings');
 const getApiKeyButton = document.getElementById('getApiKeyButton');
+const desktopShortcutButton = document.getElementById('desktopShortcutButton');
+const captureBanner = document.getElementById('captureBanner');
+const exitCaptureButton = document.getElementById('exitCaptureButton');
+const pasteBackButton = document.getElementById('pasteBackButton');
 
 let currentSuggestions = [];
+let captureMode = false;
 
 function setStatus(message, type = '') {
   status.textContent = message;
   status.className = `status ${type}`.trim();
+}
+
+function setCaptureMode(active) {
+  captureMode = active;
+  captureBanner.hidden = !active;
+  pasteBackButton.disabled = !active;
+}
+
+function exitCaptureMode() {
+  window.writingAssistant.cancelCapture?.();
+  setCaptureMode(false);
 }
 
 function updateWordCount() {
@@ -216,6 +232,7 @@ document.getElementById('copyButton').addEventListener('click', async () => {
 document.getElementById('clearButton').addEventListener('click', () => {
   editor.value = '';
   currentSuggestions = [];
+  exitCaptureMode();
   updateWordCount();
   renderSuggestions();
   setStatus('Ready.');
@@ -245,6 +262,50 @@ settingsForm.addEventListener('submit', async (event) => {
   } catch (error) {
     setStatus(error.message || 'Could not save settings.', 'error');
   }
+});
+
+desktopShortcutButton.addEventListener('click', async () => {
+  try {
+    const shortcutPath = await window.writingAssistant.createDesktopShortcut();
+    setStatus(`Desktop shortcut created: ${shortcutPath}`, 'success');
+  } catch (error) {
+    setStatus(error.message || 'Could not create the desktop shortcut.', 'error');
+  }
+});
+
+exitCaptureButton.addEventListener('click', () => {
+  exitCaptureMode();
+  setStatus('Capture mode closed.');
+});
+
+pasteBackButton.addEventListener('click', async () => {
+  pasteBackButton.disabled = true;
+  setStatus('Pasting corrected text back into the original app...');
+  try {
+    await window.writingAssistant.pasteBackToOriginal(editor.value);
+  } catch (error) {
+    setStatus(error.message || 'Could not paste the text back.', 'error');
+    pasteBackButton.disabled = !captureMode;
+  }
+});
+
+window.writingAssistant.onCapturedText?.(({ text }) => {
+  editor.value = text;
+  currentSuggestions = [];
+  setCaptureMode(true);
+  updateWordCount();
+  renderSuggestions();
+  setStatus('Text captured. Review it, then choose Paste back.', 'success');
+  editor.focus();
+});
+
+window.writingAssistant.onCaptureStatus?.(({ message, type }) => {
+  setStatus(message, type);
+});
+
+window.writingAssistant.onPasteBackComplete?.(() => {
+  setCaptureMode(false);
+  setStatus('Corrected text pasted back into the original app.', 'success');
 });
 
 window.writingAssistant.onReviewStatus?.((message) => {
