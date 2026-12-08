@@ -130,13 +130,13 @@ async function reviewText(text, tone, onProgress) {
     throw new Error('Add your free Gemini API key in Settings first.');
   }
 
-  const requestBody = JSON.stringify(buildGeminiRequest({ text, tone }));
   const models = getModelCandidates(settings.model);
   const maxAttempts = 3;
   let lastError;
 
   for (let modelIndex = 0; modelIndex < models.length; modelIndex += 1) {
     const model = models[modelIndex];
+    const requestBody = JSON.stringify(buildGeminiRequest({ text, tone, model }));
 
     for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
       let response;

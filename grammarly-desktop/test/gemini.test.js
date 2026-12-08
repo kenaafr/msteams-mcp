@@ -7,7 +7,8 @@ import {
   getModelCandidates,
   isTransientStatus,
   normalizeSuggestions,
-  parseGeminiResponse
+  parseGeminiResponse,
+  thinkingConfigForModel
 } from '../desktop/gemini.js';
 
 test('uses a current Free Tier model by default', () => {
@@ -31,8 +32,18 @@ test('retries only transient HTTP statuses', () => {
   }
 });
 
+test('uses fast thinking settings for the default and backup models', () => {
+  assert.deepEqual(thinkingConfigForModel('gemini-4-hydrogen'), { thinkingLevel: 'low' });
+  assert.deepEqual(thinkingConfigForModel('gemini-3.5-flash-lite'), { thinkingLevel: 'minimal' });
+  assert.deepEqual(thinkingConfigForModel('gemini-3.8-flash'), { thinkingLevel: 'low' });
+});
+
 test('builds a Gemini request with structured JSON output', () => {
-  const request = buildGeminiRequest({ text: 'She go to school.', tone: 'professional' });
+  const request = buildGeminiRequest({
+    text: 'She go to school.',
+    tone: 'professional',
+    model: 'gemini-4-hydrogen'
+  });
 
   assert.equal(request.systemInstruction.parts[0].text.includes('writing assistant'), true);
   assert.equal(request.contents[0].role, 'user');
@@ -43,6 +54,7 @@ test('builds a Gemini request with structured JSON output', () => {
   assert.equal(request.generationConfig.responseMimeType, 'application/json');
   assert.equal(request.generationConfig.responseSchema.type, 'OBJECT');
   assert.equal(request.generationConfig.responseSchema.required.includes('suggestions'), true);
+  assert.deepEqual(request.generationConfig.thinkingConfig, { thinkingLevel: 'low' });
 });
 
 test('adds the Kena style instructions only in Kena mode', () => {

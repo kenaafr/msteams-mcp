@@ -64,9 +64,26 @@ const RESPONSE_SCHEMA = {
   required: ['summary', 'suggestions']
 };
 
-export function buildGeminiRequest({ text, tone }) {
+export function thinkingConfigForModel(model) {
+  if (
+    model === 'gemini-3.5-flash-lite' ||
+    model === 'gemini-3.1-flash-lite' ||
+    model === 'gemini-3-flash-preview'
+  ) {
+    return { thinkingLevel: 'minimal' };
+  }
+
+  if (model?.startsWith('gemini-4-') || model?.startsWith('gemini-3')) {
+    return { thinkingLevel: 'low' };
+  }
+
+  return undefined;
+}
+
+export function buildGeminiRequest({ text, tone, model }) {
   const systemPrompt =
     tone === 'kena' ? `${SYSTEM_PROMPT}\n\n${KENA_STYLE_PROMPT}` : SYSTEM_PROMPT;
+  const thinkingConfig = thinkingConfigForModel(model);
 
   return {
     systemInstruction: {
@@ -86,10 +103,10 @@ export function buildGeminiRequest({ text, tone }) {
       }
     ],
     generationConfig: {
-      temperature: 0.2,
       responseMimeType: 'application/json',
       responseSchema: RESPONSE_SCHEMA,
-      maxOutputTokens: 8192
+      maxOutputTokens: 8192,
+      ...(thinkingConfig ? { thinkingConfig } : {})
     }
   };
 }

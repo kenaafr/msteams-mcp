@@ -19,6 +19,7 @@ This is an original MVP, not a clone of Grammarly's branding or interface.
 - Gemini API key encrypted at rest with Windows DPAPI through Electron `safeStorage`
 - Structured JSON responses with validated character offsets
 - Automatic retries for temporary Gemini errors, with a free backup model
+- Low-latency thinking settings for faster reviews
 
 ## Requirements
 
