@@ -7,7 +7,7 @@ This is an original MVP, not a clone of Grammarly's branding or interface.
 ## Features
 
 - Grammar, spelling, clarity, concision, and tone suggestions
-- Six tone modes: neutral, professional, friendly, confident, concise, academic
+- Seven tone modes: Kena, neutral, professional, friendly, confident, concise, academic
 - Apply one suggestion or fix all
 - Clipboard paste and copy
 - Word count
@@ -73,6 +73,14 @@ Do not run `npm audit fix --force` just to resolve the audit summary; it can int
 ### Troubleshooting: Gemini 503 / high demand
 
 A `503` means Google's model is temporarily overloaded. The app automatically retries transient errors with exponential backoff, then tries `gemini-3.5-flash-lite` as a free backup model. If all attempts fail, wait a minute and click **Review writing** again.
+
+## Kena mode
+
+**Kena** is a built-in rewriting mode distilled from the supplied writing-style files. It aims for an ambitious academic voice with conceptual precision, mechanism-grounding, embedded short quotations, controlled connectives, and differentiated comparative argument.
+
+The mode is instructed to preserve meaning, avoid invented quotations or critics, avoid unsupported character-interiority claims, and adapt the style when the input is not academic or literary. The raw personal source documents are not bundled with the app; only the distilled style instructions are included.
+
+To use it, choose **Kena** in the Tone dropdown, paste your text, and click **Review writing**.
 
 ## Build a Windows installer
 

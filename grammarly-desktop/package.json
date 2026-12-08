@@ -9,7 +9,7 @@
     "start": "node desktop/ensure-electron.js && electron desktop/main.js",
     "dev": "node desktop/ensure-electron.js && electron desktop/main.js",
     "build": "node desktop/ensure-electron.js && electron-builder --win nsis",
-    "check": "node --check desktop/main.js && node --check desktop/gemini.js && node --check desktop/ensure-electron.js && node --check desktop/preload.js && node --check desktop/renderer/renderer.js",
+    "check": "node --check desktop/main.js && node --check desktop/gemini.js && node --check desktop/kena-style.js && node --check desktop/ensure-electron.js && node --check desktop/preload.js && node --check desktop/renderer/renderer.js",
     "test": "node --test"
   },
   "dependencies": {

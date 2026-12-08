@@ -1,3 +1,5 @@
+import { KENA_STYLE_PROMPT } from './kena-style.js';
+
 export const DEFAULT_MODEL = 'gemini-4-hydrogen';
 export const FALLBACK_MODELS = ['gemini-3.5-flash-lite'];
 export const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -63,9 +65,12 @@ const RESPONSE_SCHEMA = {
 };
 
 export function buildGeminiRequest({ text, tone }) {
+  const systemPrompt =
+    tone === 'kena' ? `${SYSTEM_PROMPT}\n\n${KENA_STYLE_PROMPT}` : SYSTEM_PROMPT;
+
   return {
     systemInstruction: {
-      parts: [{ text: SYSTEM_PROMPT }]
+      parts: [{ text: systemPrompt }]
     },
     contents: [
       {

@@ -45,6 +45,15 @@ test('builds a Gemini request with structured JSON output', () => {
   assert.equal(request.generationConfig.responseSchema.required.includes('suggestions'), true);
 });
 
+test('adds the Kena style instructions only in Kena mode', () => {
+  const kenaRequest = buildGeminiRequest({ text: 'A sentence.', tone: 'kena' });
+  const normalRequest = buildGeminiRequest({ text: 'A sentence.', tone: 'neutral' });
+
+  assert.match(kenaRequest.systemInstruction.parts[0].text, /KENA MODE/);
+  assert.match(kenaRequest.systemInstruction.parts[0].text, /Never invent or approximate quotations/);
+  assert.doesNotMatch(normalRequest.systemInstruction.parts[0].text, /KENA MODE/);
+});
+
 test('parses Gemini response parts and ignores thought parts', () => {
   const result = parseGeminiResponse({
     candidates: [
