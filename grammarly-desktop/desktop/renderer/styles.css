@@ -1,0 +1,144 @@
+:root {
+  color-scheme: light;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #f5f6fa;
+  color: #1d2330;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at top left, #eef0ff 0, #f7f8fc 42%, #f5f6fa 100%);
+}
+
+button, input, select, textarea { font: inherit; }
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 28px 18px;
+}
+
+h1 { margin: 0; font-size: 24px; letter-spacing: -0.03em; }
+h2 { margin: 0; font-size: 16px; }
+.subtitle { margin: 6px 0 0; color: #6b7280; font-size: 13px; }
+.muted { color: #6b7280; font-size: 12px; }
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr);
+  gap: 18px;
+  padding: 0 28px 28px;
+  min-height: calc(100vh - 100px);
+}
+
+.editor-panel, .suggestions-panel {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  box-shadow: 0 12px 35px rgba(31, 41, 55, 0.06);
+  padding: 18px;
+}
+
+.editor-panel { display: flex; flex-direction: column; }
+.suggestions-panel { display: flex; flex-direction: column; min-height: 480px; }
+
+.panel-heading, .suggestions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+label { font-size: 13px; font-weight: 650; }
+
+textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 420px;
+  resize: none;
+  border: 1px solid #dfe3ea;
+  border-radius: 12px;
+  padding: 16px;
+  line-height: 1.65;
+  outline: none;
+  color: #1d2330;
+  background: #fff;
+}
+
+textarea:focus, input:focus, select:focus { border-color: #818cf8; box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.15); }
+
+input, select {
+  width: 100%;
+  border: 1px solid #dfe3ea;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #fff;
+  color: #1d2330;
+}
+
+#tone { width: 180px; }
+
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 650;
+  transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+}
+
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.primary { background: #5b5bd6; color: white; }
+.primary:hover:not(:disabled) { background: #4b4bc4; }
+.secondary { background: #eef0f6; color: #374151; }
+.secondary:hover:not(:disabled) { background: #e3e6ef; }
+
+#reviewButton { width: 100%; margin-top: 2px; padding: 12px; }
+.status { min-height: 20px; margin: 10px 0 18px; color: #6b7280; font-size: 12px; }
+.status.error { color: #b91c1c; }
+.status.success { color: #047857; }
+
+.editor-actions, .dialog-actions { display: flex; gap: 8px; margin-top: 12px; }
+.dialog-actions { justify-content: flex-end; }
+
+.suggestions { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.empty-state { padding: 34px 12px; text-align: center; color: #8b93a1; font-size: 13px; }
+
+.suggestion-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 12px;
+  background: #fff;
+}
+
+.suggestion-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.category { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 750; color: #5b5bd6; }
+.suggestion-message { margin: 8px 0; font-size: 13px; line-height: 1.45; }
+.diff { display: grid; gap: 6px; font-size: 12px; }
+.diff del, .diff ins { display: block; padding: 7px 9px; border-radius: 8px; line-height: 1.45; }
+.diff del { background: #fff1f2; color: #9f1239; text-decoration: none; }
+.diff ins { background: #ecfdf5; color: #047857; text-decoration: none; }
+.card-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+.card-actions button { padding: 7px 11px; font-size: 12px; }
+
+dialog {
+  width: min(460px, calc(100vw - 40px));
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 24px 80px rgba(17, 24, 39, 0.22);
+}
+dialog::backdrop { background: rgba(17, 24, 39, 0.35); backdrop-filter: blur(3px); }
+dialog label { display: block; margin: 16px 0 7px; }
+
+@media (max-width: 900px) {
+  .workspace { grid-template-columns: 1fr; }
+  textarea { min-height: 300px; }
+}

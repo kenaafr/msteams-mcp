@@ -1,0 +1,36 @@
+{
+  "name": "writing-assistant-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A private desktop writing assistant for grammar, clarity, and tone suggestions.",
+  "type": "module",
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "electron desktop/main.js",
+    "dev": "electron desktop/main.js",
+    "build": "electron-builder --win nsis",
+    "check": "node --check desktop/main.js && node --check desktop/preload.js && node --check desktop/renderer/renderer.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.example.writingassistant",
+    "productName": "Writing Assistant",
+    "files": [
+      "desktop/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
