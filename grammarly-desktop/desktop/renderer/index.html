@@ -10,7 +10,7 @@
     <header class="app-header">
       <div>
         <h1>Writing Assistant</h1>
-        <p class="subtitle">Grammar, clarity, and tone suggestions powered by AI.</p>
+        <p class="subtitle">Grammar, clarity, and tone suggestions powered by Google Gemini.</p>
       </div>
       <button id="settingsButton" class="secondary" type="button">Settings</button>
     </header>
@@ -58,11 +58,13 @@
         <h2>Settings</h2>
         <p class="muted">Your API key is encrypted with Windows DPAPI and never sent to the renderer.</p>
 
-        <label for="apiKey">OpenAI API key</label>
-        <input id="apiKey" type="password" autocomplete="off" placeholder="sk-..." />
+        <label for="apiKey">Gemini API key</label>
+        <input id="apiKey" type="password" autocomplete="off" placeholder="Paste your Google AI Studio key" />
+        <button id="getApiKeyButton" class="secondary key-button" type="button">Get a free Gemini API key</button>
 
         <label for="model">Model</label>
-        <input id="model" type="text" autocomplete="off" placeholder="gpt-4o-mini" />
+        <input id="model" type="text" autocomplete="off" placeholder="gemini-4-hydrogen" />
+        <p class="field-help">The default model is available on Google's Free Tier, subject to rate limits. You can change the model ID if Google updates availability.</p>
 
         <div class="dialog-actions">
           <button id="cancelSettings" class="secondary" value="cancel" type="button">Cancel</button>

@@ -11,17 +11,9 @@ const settingsForm = document.getElementById('settingsForm');
 const apiKeyInput = document.getElementById('apiKey');
 const modelInput = document.getElementById('model');
 const cancelSettings = document.getElementById('cancelSettings');
+const getApiKeyButton = document.getElementById('getApiKeyButton');
 
 let currentSuggestions = [];
-
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;');
-}
 
 function setStatus(message, type = '') {
   status.textContent = message;
@@ -168,9 +160,9 @@ async function openSettings() {
     const settings = await window.writingAssistant.getSettings();
     apiKeyInput.value = '';
     apiKeyInput.placeholder = settings.hasApiKey
-      ? 'A key is saved. Leave blank to keep it.'
-      : 'sk-...';
-    modelInput.value = settings.model || 'gpt-4o-mini';
+      ? 'A Gemini key is saved. Leave blank to keep it.'
+      : 'Paste your Google AI Studio key';
+    modelInput.value = settings.model || settings.defaultModel || 'gemini-4-hydrogen';
     settingsDialog.showModal();
   } catch (error) {
     setStatus(error.message || 'Could not load settings.', 'error');
@@ -233,12 +225,20 @@ document.getElementById('clearButton').addEventListener('click', () => {
 settingsButton.addEventListener('click', openSettings);
 cancelSettings.addEventListener('click', () => settingsDialog.close());
 
+getApiKeyButton.addEventListener('click', async () => {
+  try {
+    await window.writingAssistant.openApiKeyPage();
+  } catch (error) {
+    setStatus(error.message || 'Could not open Google AI Studio.', 'error');
+  }
+});
+
 settingsForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   try {
     await window.writingAssistant.saveSettings({
       apiKey: apiKeyInput.value.trim() || undefined,
-      model: modelInput.value.trim() || 'gpt-4o-mini'
+      model: modelInput.value.trim() || 'gemini-4-hydrogen'
     });
     settingsDialog.close();
     setStatus('Settings saved.', 'success');

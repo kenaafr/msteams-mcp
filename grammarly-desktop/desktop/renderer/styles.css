@@ -137,6 +137,8 @@ dialog {
 }
 dialog::backdrop { background: rgba(17, 24, 39, 0.35); backdrop-filter: blur(3px); }
 dialog label { display: block; margin: 16px 0 7px; }
+.key-button { width: 100%; margin-top: 8px; padding: 9px 12px; font-size: 12px; }
+.field-help { margin: 7px 0 0; color: #6b7280; font-size: 11px; line-height: 1.45; }
 
 @media (max-width: 900px) {
   .workspace { grid-template-columns: 1fr; }

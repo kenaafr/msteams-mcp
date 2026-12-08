@@ -1,6 +1,6 @@
 # Writing Assistant Desktop
 
-A Windows desktop writing assistant built with Electron and the OpenAI API. It provides grammar, spelling, clarity, and tone suggestions in a simple two-panel editor.
+A Windows desktop writing assistant built with Electron and the Google Gemini API. It provides grammar, spelling, clarity, and tone suggestions in a simple two-panel editor.
 
 This is an original MVP, not a clone of Grammarly's branding or interface.
 
@@ -13,13 +13,16 @@ This is an original MVP, not a clone of Grammarly's branding or interface.
 - Word count
 - Global show/hide shortcut: `Ctrl + Shift + G`
 - Review shortcut inside the editor: `Ctrl + Enter`
-- API key encrypted at rest with Windows DPAPI through Electron `safeStorage`
+- Gemini API key encrypted at rest with Windows DPAPI through Electron `safeStorage`
+- Structured JSON responses with validated character offsets
 
 ## Requirements
 
 - Windows 10 or 11
 - Node.js 20+
-- An OpenAI API key
+- A free Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey)
+
+Google's Free Tier has rate limits and model availability can change. Check your current limits in [Google AI Studio](https://aistudio.google.com/). The model ID is configurable in Settings.
 
 ## Run in development
 
@@ -32,8 +35,8 @@ Copy-Item .env.example .env
 Edit `.env` and add your key:
 
 ```env
-OPENAI_API_KEY=your-openai-api-key
-OPENAI_MODEL=gpt-4o-mini
+GEMINI_API_KEY=your-gemini-api-key
+GEMINI_MODEL=gemini-4-hydrogen
 ```
 
 Then start the app:
@@ -42,7 +45,7 @@ Then start the app:
 npm run dev
 ```
 
-You can also skip `.env` and enter the API key in the app's **Settings** window.
+You can also skip `.env` and enter the API key in the app's **Settings** window. Settings includes a button that opens Google AI Studio's API key page.
 
 ## Build a Windows installer
 
@@ -52,20 +55,32 @@ npm run build
 
 The installer is written to `dist/`.
 
+## Tests
+
+```powershell
+npm test
+```
+
+The tests cover Gemini request construction, response parsing, suggestion offset normalization, and common API errors without making network requests.
+
 ## How it works
 
 1. The renderer sends text to Electron's main process through a narrow preload API.
-2. The main process calls OpenAI's Chat Completions API.
-3. The model returns strict JSON containing suggestion offsets, original text, replacements, explanations, and categories.
-4. The renderer validates the suggested range before applying a change.
-5. The API key never enters the renderer and is encrypted with Windows DPAPI when saved through Settings.
+2. The main process calls Gemini's `generateContent` REST endpoint with the API key in the `x-goog-api-key` header.
+3. Gemini is asked for schema-constrained JSON containing suggestion offsets, original text, replacements, explanations, and categories.
+4. The main process validates or recovers every suggestion's character range before returning it to the editor.
+5. The renderer validates the suggested range again before applying a change.
+6. The API key never enters the renderer and is encrypted with Windows DPAPI when saved through Settings.
 
-## Privacy notes
+## Privacy and cost notes
 
-- Text is sent to OpenAI only when you click **Review writing**.
+- Text is sent to Google only when you click **Review writing**.
 - The app does not send text in the background.
 - API keys are stored using Windows DPAPI when saved in Settings.
 - During development, a key in `.env` is read by the main process and is not exposed to the renderer.
+- Google's Free Tier has rate limits. Google states that content submitted through the Free Tier may be used to improve its products; do not use it for sensitive writing.
+- The app uses `gemini-4-hydrogen` by default because it is listed on the Free Tier at the time of writing. If Google changes availability, update the model in Settings.
+- Any OpenAI key saved by an earlier version is intentionally ignored rather than sent to Google.
 
 ## MVP limitations
 
