@@ -7,10 +7,6 @@ dist/
 # Environment and secrets
 .env
 .env.local
-google-oauth.json
-
-# Local automation exports
-TeamsAssignmentExports/
 
 # Persistent browser data (contains session cookies)
 .user-data/
