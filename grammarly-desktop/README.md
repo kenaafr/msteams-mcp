@@ -47,6 +47,25 @@ npm run dev
 
 You can also skip `.env` and enter the API key in the app's **Settings** window. Settings includes a button that opens Google AI Studio's API key page.
 
+### Troubleshooting: Electron failed to install correctly
+
+Newer npm versions block dependency install scripts until they are approved. Electron needs its postinstall script to download the desktop binary. If you see `Electron failed to install correctly`, run:
+
+```powershell
+npm install-scripts approve electron
+npm rebuild electron
+npm run dev
+```
+
+If the binary is still missing, run Electron's installer directly:
+
+```powershell
+node node_modules\electron\install.js
+npm run dev
+```
+
+Do not run `npm audit fix --force` just to resolve the audit summary; it can introduce breaking dependency upgrades.
+
 ## Build a Windows installer
 
 ```powershell
