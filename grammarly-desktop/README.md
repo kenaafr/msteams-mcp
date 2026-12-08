@@ -49,7 +49,9 @@ You can also skip `.env` and enter the API key in the app's **Settings** window.
 
 ### Troubleshooting: Electron failed to install correctly
 
-Newer npm versions block dependency install scripts until they are approved. Electron needs its postinstall script to download the desktop binary. If you see `Electron failed to install correctly`, run:
+Newer npm versions block dependency install scripts until they are approved. Electron needs its postinstall script to download the desktop binary. The `start`, `dev`, and `build` commands now check for the Electron binary and run its installer automatically if it is missing.
+
+If you see `Electron failed to install correctly`, run:
 
 ```powershell
 npm install-scripts approve electron
@@ -57,9 +59,10 @@ npm rebuild electron
 npm run dev
 ```
 
-If the binary is still missing, run Electron's installer directly:
+If the binary is still missing, clear any skip flag and run Electron's installer directly:
 
 ```powershell
+Remove-Item Env:ELECTRON_SKIP_BINARY_DOWNLOAD -ErrorAction SilentlyContinue
 node node_modules\electron\install.js
 npm run dev
 ```
