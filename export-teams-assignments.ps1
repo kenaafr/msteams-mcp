@@ -155,6 +155,10 @@ function Invoke-AssignmentsPage {
         throw "Could not parse msteams JSON output: $($_.Exception.Message)"
     }
 
+    if ($null -eq $response) {
+        throw 'msteams returned a null JSON response.'
+    }
+
     if ($response.success -ne $true) {
         $message = if ($response.error) { $response.error } else { 'Unknown Teams API error.' }
         throw "Teams assignments request failed: $message"
@@ -196,8 +200,8 @@ function Escape-Markdown {
     return $clean.Replace('|', '\|')
 }
 
-$assignments = New-Object 'System.Collections.Generic.List[object]'
-$seenNextLinks = New-Object 'System.Collections.Generic.HashSet[string]'
+$assignments = @()
+$seenNextLinks = @{}
 $nextLink = $null
 $page = 0
 
@@ -212,16 +216,17 @@ do {
     if ($null -ne $response.assignments) {
         foreach ($assignment in @($response.assignments)) {
             if ($null -ne $assignment) {
-                $assignments.Add($assignment)
+                $assignments += $assignment
             }
         }
     }
 
     $nextLink = $response.nextLink
     if ($nextLink) {
-        if (-not $seenNextLinks.Add([string]$nextLink)) {
+        if ($seenNextLinks.ContainsKey([string]$nextLink)) {
             throw 'Teams returned the same continuation link twice; stopped to avoid duplicates.'
         }
+        $seenNextLinks[[string]$nextLink] = $true
     }
 } while ($nextLink)
 
@@ -250,18 +255,19 @@ $export = [ordered]@{
 
 $json = $export | ConvertTo-Json -Depth 20
 
-$markdown = New-Object 'System.Collections.Generic.List[string]'
-$markdown.Add('# Teams Assignments Export')
-$markdown.Add('')
-$markdown.Add("- Generated: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')")
-$markdown.Add("- Status filter: $StatusFilter")
-$markdown.Add("- Assignment count: $($sorted.Count)")
-$markdown.Add("- Export time zone: $((Get-TimeZone).Id)")
-$markdown.Add('')
-$markdown.Add('## Due-date summary')
-$markdown.Add('')
-$markdown.Add('| Due (local) | Due (UTC) | Assignment | Status | Points | Teams |')
-$markdown.Add('|---|---|---|---|---:|---|')
+$markdown = @(
+    '# Teams Assignments Export'
+    ''
+    "- Generated: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')"
+    "- Status filter: $StatusFilter"
+    "- Assignment count: $($sorted.Count)"
+    "- Export time zone: $((Get-TimeZone).Id)"
+    ''
+    '## Due-date summary'
+    ''
+    '| Due (local) | Due (UTC) | Assignment | Status | Points | Teams |'
+    '|---|---|---|---|---:|---|'
+)
 
 foreach ($assignment in $sorted) {
     $title = Escape-Markdown ([string]$assignment.displayName)
@@ -271,29 +277,29 @@ foreach ($assignment in $sorted) {
     $dueUtc = Get-DueUtcText $assignment
     $teamsLink = if ($assignment.webUrl) { "[Open in Teams]($($assignment.webUrl))" } else { '' }
 
-    $markdown.Add("| $dueLocal | $dueUtc | $title | $status | $points | $teamsLink |")
+    $markdown += "| $dueLocal | $dueUtc | $title | $status | $points | $teamsLink |"
 }
 
-$markdown.Add('')
-$markdown.Add('## Assignment details')
-$markdown.Add('')
+$markdown += ''
+$markdown += '## Assignment details'
+$markdown += ''
 
 foreach ($assignment in $sorted) {
     $title = Escape-Markdown ([string]$assignment.displayName)
-    $markdown.Add("### $title")
-    $markdown.Add('')
-    $markdown.Add("- Due (local): $(Get-DueLocalText $assignment)")
-    $markdown.Add("- Due (UTC): $(Get-DueUtcText $assignment)")
-    $markdown.Add("- Status: $(Escape-Markdown ([string]$assignment.status))")
+    $markdown += "### $title"
+    $markdown += ''
+    $markdown += "- Due (local): $(Get-DueLocalText $assignment)"
+    $markdown += "- Due (UTC): $(Get-DueUtcText $assignment)"
+    $markdown += "- Status: $(Escape-Markdown ([string]$assignment.status))"
     if ($null -ne $assignment.maxPoints) {
-        $markdown.Add("- Max points: $($assignment.maxPoints)")
+        $markdown += "- Max points: $($assignment.maxPoints)"
     }
-    $markdown.Add("- Class ID: $($assignment.classId)")
-    $markdown.Add("- Assignment ID: $($assignment.id)")
+    $markdown += "- Class ID: $($assignment.classId)"
+    $markdown += "- Assignment ID: $($assignment.id)"
     if ($assignment.webUrl) {
-        $markdown.Add("- Teams: $($assignment.webUrl)")
+        $markdown += "- Teams: $($assignment.webUrl)"
     }
-    $markdown.Add('')
+    $markdown += ''
 }
 
 $utf8NoBom = New-Object System.Text.UTF8Encoding -ArgumentList $false

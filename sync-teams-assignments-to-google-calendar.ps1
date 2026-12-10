@@ -446,6 +446,6 @@ try {
     Write-Log "Sync complete. Created=$created Updated=$updated Skipped=$skipped."
 }
 catch {
-    Write-Log "ERROR: $(Get-ErrorMessage $_)"
+    Write-Log "ERROR: $(Get-ErrorMessage $_)`n$($_.InvocationInfo.PositionMessage)`n$($_.ScriptStackTrace)"
     throw
 }
