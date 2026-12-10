@@ -420,6 +420,36 @@ npm run cli -- status
 npm run cli -- send "Hi" --to "conversation-id"
 ```
 
+## Teams assignments to Google Calendar (Windows PowerShell)
+
+`sync-teams-assignments-to-google-calendar.ps1` exports Teams assignments and syncs their due dates to Google Calendar. It uses each Teams assignment ID as a stable key, checks for an existing calendar event before creating one, and uses a deterministic event ID as a second duplicate safeguard.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\sync-teams-assignments-to-google-calendar.ps1
+```
+
+By default, existing events are updated if the assignment changes. To add only new assignments and leave existing events untouched:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\sync-teams-assignments-to-google-calendar.ps1 -OnlyNew
+```
+
+Preview what would happen without changing the calendar:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\sync-teams-assignments-to-google-calendar.ps1 -DryRun
+```
+
+One-time Google setup:
+
+1. Create a project in Google Cloud Console and enable the **Google Calendar API**.
+2. Configure the OAuth consent screen and add your Google account as a test user.
+3. Create an **OAuth client ID** with application type **Desktop app**.
+4. Copy `google-oauth.example.json` to `google-oauth.json` and fill in the client ID and secret, or use Google's downloaded Desktop app JSON directly.
+5. Keep both PowerShell scripts and `google-oauth.json` in the same folder.
+
+The first run opens Google sign-in in your browser. The refresh token is stored encrypted with Windows DPAPI. Assignment exports are written to `%USERPROFILE%\TeamsAssignmentExports`, and the sync log is `%LOCALAPPDATA%\TeamsAssignmentAutomation\sync.log`.
+
 ## Limitations
 
 - **Login required** - Run `teams_login` to authenticate (opens browser)
