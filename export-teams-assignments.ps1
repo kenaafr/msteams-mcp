@@ -13,6 +13,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+trap {
+    $message = "Teams exporter failed at line $($_.InvocationInfo.ScriptLineNumber): $($_.Exception.Message)`n$($_.InvocationInfo.PositionMessage)"
+    Write-Error $message
+    break
+}
+
 function Resolve-NodeDirectory {
     $nodeCommand = Get-Command node.exe -ErrorAction SilentlyContinue
     if ($nodeCommand) {
@@ -136,7 +142,10 @@ function Invoke-AssignmentsPage {
     }
 
     if ($exitCode -ne 0) {
-        $details = ([string]$stderr).Trim()
+        $details = $stderr
+        if ($details) {
+            $details = $details.Trim()
+        }
         if ($details) {
             throw "msteams list_assignments failed with exit code $exitCode.`n$details"
         }
@@ -175,6 +184,9 @@ function Get-DueLocalText {
     }
 
     $due = [DateTimeOffset]::Parse([string]$Assignment.dueDateTime)
+    if ($null -eq $due) {
+        throw "Could not parse due date for assignment $($Assignment.id)."
+    }
     return $due.ToLocalTime().ToString('yyyy-MM-dd HH:mm zzz')
 }
 
@@ -186,6 +198,9 @@ function Get-DueUtcText {
     }
 
     $due = [DateTimeOffset]::Parse([string]$Assignment.dueDateTime)
+    if ($null -eq $due) {
+        throw "Could not parse due date for assignment $($Assignment.id)."
+    }
     return $due.ToUniversalTime().ToString('yyyy-MM-dd HH:mm \U\T\C')
 }
 
@@ -197,7 +212,7 @@ function Escape-Markdown {
     }
 
     $clean = $Text -replace '┬á', ' ' -replace '[\r\n]+', ' ' -replace '\s+', ' '
-    return $clean.Replace('|', '\|')
+    return ($clean -replace '\|', '\|')
 }
 
 $assignments = @()
@@ -223,7 +238,7 @@ do {
 
     $nextLink = $response.nextLink
     if ($nextLink) {
-        if ($seenNextLinks.ContainsKey([string]$nextLink)) {
+        if ($seenNextLinks -and $seenNextLinks.ContainsKey([string]$nextLink)) {
             throw 'Teams returned the same continuation link twice; stopped to avoid duplicates.'
         }
         $seenNextLinks[[string]$nextLink] = $true
@@ -246,7 +261,7 @@ $jsonPath = Join-Path $OutputDir "teams-assignments-$timestamp.json"
 $markdownPath = Join-Path $OutputDir "teams-assignments-$timestamp.md"
 
 $export = [ordered]@{
-    generatedAt = (Get-Date).ToString('o')
+    generatedAt = (Get-Date -Format o)
     timeZone = (Get-TimeZone).Id
     statusFilter = $StatusFilter
     count = $sorted.Count
@@ -302,7 +317,7 @@ foreach ($assignment in $sorted) {
     $markdown += ''
 }
 
-$utf8NoBom = New-Object System.Text.UTF8Encoding -ArgumentList $false
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 [System.IO.File]::WriteAllText($jsonPath, $json, $utf8NoBom)
 [System.IO.File]::WriteAllText($markdownPath, ($markdown -join [Environment]::NewLine), $utf8NoBom)
 
